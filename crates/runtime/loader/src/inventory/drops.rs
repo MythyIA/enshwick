@@ -130,8 +130,24 @@ pub(crate) fn start(loader: &'static Loader) {
 }
 
 fn read_layout(loader: &Loader) -> Result<Layout, ReadLayoutError> {
+    let (info, layout) = reflected(&loader.reflection)?;
+    let template = match crate::engine::archive::vanilla(loader).map(|v| v.template(TEMPLATE)) {
+        Ok(Ok(guid)) => guid.0,
+        why => return Err(ReadLayoutError::Template(format!("{why:?}"))),
+    };
+    Ok(Layout {
+        template,
+        hash: crate::engine::world::type_hash(info.va()).ok_or(ReadLayoutError::Type)?,
+        ..layout
+    })
+}
+
+/// The pickup component the build spawns and where it keeps its fields, as
+/// its reflection lays them out; the template and type hash stay unset.
+fn reflected<'a>(
+    reflection: &'a enshwick_gamedata::reflect::Reflection<'_>,
+) -> Result<(&'a enshwick_gamedata::reflect::TypeInfo<'a>, Layout), ReadLayoutError> {
     use enshwick_gamedata::reflect::LookupError;
-    let reflection = &loader.reflection;
     // Newer builds spawn the dynamic component containing PickupItemData,
     // not the static PickupItem (which no longer holds an itemId).
     // Only absence permits the legacy path; ambiguity is not absence.
@@ -189,13 +205,9 @@ fn read_layout(loader: &Loader) -> Result<Layout, ReadLayoutError> {
             .and_then(|at| usize::try_from(at).ok())
             .ok_or(ReadLayoutError::Field(name))
     };
-    let template = match crate::engine::archive::vanilla(loader).map(|v| v.template(TEMPLATE)) {
-        Ok(Ok(guid)) => guid.0,
-        why => return Err(ReadLayoutError::Template(format!("{why:?}"))),
-    };
     let layout = Layout {
-        template,
-        hash: crate::engine::world::type_hash(info.va()).ok_or(ReadLayoutError::Type)?,
+        template: [0; 16],
+        hash: 0,
         size: usize::try_from(info.size()).map_err(|_| ReadLayoutError::Type)?,
         item: field("itemId", 4)?,
         level: field("level", if narrow_level { 1 } else { 4 })?,
@@ -206,7 +218,7 @@ fn read_layout(loader: &Loader) -> Result<Layout, ReadLayoutError> {
     if !layout.valid() {
         return Err(ReadLayoutError::Type);
     }
-    Ok(layout)
+    Ok((info, layout))
 }
 
 impl Layout {
@@ -414,6 +426,37 @@ mod tests {
     fn a_runtime_pickup_holds_the_nested_data_in_eight_bytes() {
         let bytes = pickup(&RUNTIME_LAYOUT, &request(300, 2)).unwrap();
         assert_eq!(bytes, [0x2a, 0, 0, 0, 9, 2, 0x2c, 1]);
+    }
+
+    /// On the server `ENSH_SERVER_EXE` names, the pickup's fields read from
+    /// its reflection; a build with the dynamic pickup holds them in eight bytes.
+    #[test]
+    fn the_pickup_layout_reads_from_the_server_reflection() {
+        let Some(path) = std::env::var_os("ENSH_SERVER_EXE") else {
+            return;
+        };
+        let bytes = std::fs::read(path).unwrap();
+        let image = enshwick_gamedata::reflect::Image::parse(
+            &bytes,
+            enshwick_gamedata::reflect::Layout::File,
+            None,
+        )
+        .unwrap();
+        let reflection = enshwick_gamedata::reflect::Reflection::scan(&image);
+        let (info, layout) = reflected(&reflection).unwrap();
+        if info.name() == RUNTIME_PICKUP {
+            assert_eq!(
+                (
+                    layout.size,
+                    layout.item,
+                    layout.level,
+                    layout.rarity,
+                    layout.amount
+                ),
+                (8, 0, 4, 5, 6)
+            );
+            assert!(layout.narrow_level);
+        }
     }
 
     #[test]
