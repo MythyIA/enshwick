@@ -1226,7 +1226,7 @@ export type Hud = {
 	progress: (self: Hud, anchor: Anchor, fraction: number) -> (),
 }
 
---- One of the game's screens, which `Load.extend_screen` adds a panel to. The members and their names are the game's `HudScreenType`, from the reflection of server build 460 (Steam 27235125); a screen the running build lacks is refused at registration.
+--- One of the game's screens, which `Load.extend_screen` adds a panel to. The members and their names are the game's `HudScreenType`, from the reflection of server build 464 (Steam 27410843); a screen the running build lacks is refused at registration.
 export type HudScreenType = "InGame" | "SystemMenu" | "SettingsMenu" | "InGameMenu" | "Map" | "Journal" | "Character" | "PlayerCrafting" | "Backpack" | "SkillTree" | "SkillTreeRespec" | "FlameAltar" | "AltarUpgrade" | "FlameUpgrade" | "AltarDeactivate" | "AltarReskill" | "AltarItemPickup" | "LoreReading" | "Signpost" | "LogicEditor" | "ReadOnlyLootChest" | "StorageChest" | "Collection" | "FeedingStation" | "StationBasedCrafting" | "NpcDialog" | "NpcCrafting" | "FactoryCrafting" | "BlueprintMultiTool" | "BlueprintMultiToolMaterialCatalog" | "OvergrowthMultiTool" | "DecayMultiTool" | "ScrewdriverMultiToolBuildingMode" | "ScrewdriverMultiToolGraphManager" | "ScrewdriverMultiToolEntityConfig" | "TerraformingSideMenu" | "NpcSummonerMenu" | "UserFeedback" | "TwitchDrops" | "RedeemCommerceProducts" | "CommerceProductChest" | "ItemTinting" | "TextChat" | "Social" | "ShroudForge" | "CharacterCustomization" | "Rename" | "TakeScreenshot" | "InfoPopup" | "NewCommerceUnlock" | "NoUi" | "TechGallery" | "YcPlayground"
 
 --- An item's own icon, for `NewItem.icon`.
